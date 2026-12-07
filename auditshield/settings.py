@@ -9,7 +9,18 @@ SECRET_KEY = config('SECRET_KEY', default='django-insecure-auditshield-dev-key-2
 
 DEBUG = config('DEBUG', default=False, cast=bool)
 
-ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1,.onrender.com,.railway.app').split(',')
+ALLOWED_HOSTS = [
+    h.strip() for h in
+    config('ALLOWED_HOSTS', default='localhost,127.0.0.1,.onrender.com,.railway.app').split(',')
+    if h.strip()
+]
+
+# Needed for login/forms to work over HTTPS behind Render's proxy
+CSRF_TRUSTED_ORIGINS = [
+    'https://*.onrender.com',
+    'https://*.railway.app',
+]
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -81,7 +92,12 @@ STATICFILES_DIRS = [
     BASE_DIR / 'audits' / 'static',
 ]
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+
+# STATICFILES_STORAGE was removed in Django 5.1+, so STORAGES is used instead
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+}
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
